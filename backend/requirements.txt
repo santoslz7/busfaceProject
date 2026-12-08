@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic[email]
+pyjwt
+bcrypt
+cryptography
+python-multipart
+python-dotenv
+httpx
+pytest
+numpy
