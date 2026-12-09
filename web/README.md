@@ -1,4 +1,4 @@
-# web/ (Dev C)
+# web/ (Neto)
 Sugestão: React + Vite (`npm create vite@latest .`), rodando em http://localhost:5173 (CORS já liberado no backend).
 API base: `http://localhost:8000`. Contrato: `../docs/CONTRATO_API.md` e `/docs` do backend.
 

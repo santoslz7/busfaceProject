@@ -12,5 +12,5 @@
 | Pasta | Dev |
 |---|---|
 | `backend/` | A |
-| `face_service/` | Danilo |
-| `web/`, `firmware/` | a definir |
+| `face_service/`, `firmware/` | Danilo |
+| `web/` | Neto |

@@ -7,3 +7,4 @@ JWT_SECRET = os.getenv("JWT_SECRET", "troque-esta-chave")
 FACE_KEY = os.getenv("FACE_KEY", "")  # chave Fernet p/ cifrar embeddings
 FACE_SERVICE_URL = os.getenv("FACE_SERVICE_URL", "http://localhost:8001")
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+FACE_THRESHOLD = float(os.getenv("FACE_THRESHOLD", "0.45"))  # limiar de similaridade (calibrar com o Danilo)

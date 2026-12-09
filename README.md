@@ -8,8 +8,8 @@ Web (passageiro/admin) -> backend -> banco (SQLite -> PostgreSQL)
 |---|---|---|
 | backend/ | API, regras, banco, LGPD | A |
 | face_service/ | extrai embedding facial | Danilo |
-| firmware/esp32cam/ | câmera + LED (simula trava) | a definir |
-| web/ | app do passageiro + painel admin | a definir |
+| firmware/esp32cam/ | câmera + LED (simula trava) | Danilo |
+| web/ | app do passageiro + painel admin | Neto |
 | docs/ | contrato da API | todos |
 
 ## Rodar o backend
