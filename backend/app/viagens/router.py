@@ -63,7 +63,7 @@ def comprar(d: CompraIn, u: m.Usuario = Depends(usuario_atual), db: Session = De
 
 @router.get("/passagens/minhas")
 def minhas(u: m.Usuario = Depends(usuario_atual), db: Session = Depends(get_db)):
-    ps = db.query(m.Passagem).filter_by(usuario_id=u.id).order_by(m.Passagem.id.desc()).all()
+    ps = db.query(m.Passagem).filter_by(usuario_id=u.id).filter(m.Passagem.status != "bloqueada").order_by(m.Passagem.id.desc()).all()
     out = []
     for p in ps:
         v = db.get(m.Viagem, p.viagem_id)
