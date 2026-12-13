@@ -87,3 +87,35 @@ class TentativaNegada(Base):
     usuario_id = Column(Integer, ForeignKey("usuarios.id"))  # nulo se rosto não reconhecido
     motivo = Column(String, nullable=False)
     data = Column(DateTime, default=datetime.utcnow)
+
+class Posicao(Base):  # histórico de GPS enviado pela ESP32 do ônibus
+    __tablename__ = "posicoes"
+    id = Column(Integer, primary_key=True)
+    onibus_id = Column(Integer, ForeignKey("onibus.id"), nullable=False, index=True)
+    viagem_id = Column(Integer, ForeignKey("viagens.id"), index=True)  # nulo se não há viagem ativa
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+    velocidade = Column(Float)
+    data = Column(DateTime, default=datetime.utcnow)
+
+class Parada(Base):
+    __tablename__ = "paradas"
+    id = Column(Integer, primary_key=True)
+    viagem_id = Column(Integer, ForeignKey("viagens.id"), nullable=False, index=True)
+    onibus_id = Column(Integer, ForeignKey("onibus.id"), nullable=False)
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+    obrigatoria = Column(Boolean, default=True)
+    descricao = Column(String)
+    data = Column(DateTime, default=datetime.utcnow)
+
+class AlertaPanico(Base):
+    __tablename__ = "alertas_panico"
+    id = Column(Integer, primary_key=True)
+    onibus_id = Column(Integer, ForeignKey("onibus.id"), nullable=False)
+    viagem_id = Column(Integer, ForeignKey("viagens.id"))
+    latitude = Column(Float)
+    longitude = Column(Float)
+    status = Column(String, default="aberto")  # aberto | resolvido
+    data = Column(DateTime, default=datetime.utcnow)
+    resolvido_em = Column(DateTime)
