@@ -25,6 +25,14 @@ Autenticação: header `Authorization: Bearer <token>` (JWT do `/auth/login`).
 | GET | /admin/relatorios/vendas?de=&ate= (AAAA-MM-DD) | Web (admin) | pronto |
 | GET | /admin/relatorios/ocupacao?de=&ate= | Web (admin) | pronto |
 | POST/DELETE | /admin/viagens/{id}/assentos/{n}/bloquear | Web (admin) | pronto |
+| POST | /gps `{latitude, longitude, velocidade?}` + header `X-Device-Token` | ESP32 | pronto |
+| POST | /paradas `{latitude, longitude, obrigatoria?, descricao?}` + `X-Device-Token` | ESP32 | pronto |
+| POST | /panico `{latitude?, longitude?}` (corpo opcional) + `X-Device-Token` | ESP32 | pronto |
+| GET | /viagens/{id}/posicao | Web (logado) | pronto |
+| GET | /viagens/{id}/paradas | Web (logado) | pronto |
+| GET | /admin/posicoes | Web (admin) | pronto |
+| GET | /admin/alertas?status=aberto\|resolvido | Web (admin) | pronto |
+| PATCH | /admin/alertas/{id}/resolver | Web (admin) | pronto |
 
 ## Face service (Dev B) - http://localhost:8001 (só o backend chama)
 - `POST /embedding` (multipart `imagem`)
@@ -53,3 +61,18 @@ Firmware: se `liberar=true`, acende o LED (GPIO 4) por 3 s simulando a trava. Se
 - `/admin/relatorios/vendas` -> `{total_passagens, receita, por_rota: [{origem, destino, passagens, receita}], por_dia: [{data, passagens, receita}]}`
 - `/admin/relatorios/ocupacao` -> `{media_ocupacao_pct, viagens: [{viagem_id, origem, destino, partida, onibus, capacidade, vendidas, bloqueados, embarcados, ocupacao_pct}]}`
 - `POST /admin/viagens/{id}/assentos/{n}/bloquear` -> 201 (409 se ocupado); `DELETE` mesma rota -> 204 libera. Assento bloqueado aparece como `ocupado` no mapa e não conta como venda.
+
+## Rastreamento (GPS, paradas, pânico)
+**ESP32 -> backend** (todas com header `X-Device-Token`; token inválido = 401; JSON no corpo):
+- `POST /gps` `{"latitude": -12.9, "longitude": -38.5, "velocidade": 40}` -> `201 {ok, viagem_id}`. O ônibus vem do token e a viagem é a ativa (janela de 3 h); `viagem_id` é `null` se não houver. Faixas: latitude -90..90, longitude -180..180 (422 se fora).
+- `POST /paradas` `{"latitude", "longitude", "obrigatoria": true, "descricao": "..."}` -> `201 {id, viagem_id}`. `409` se o ônibus não tem viagem ativa.
+- `POST /panico` corpo opcional `{"latitude", "longitude"}` (as duas juntas) -> `201 {alerta_id, latitude, longitude, viagem_id}`. Sem coordenadas, usa o último GPS do ônibus. O alerta é sempre registrado.
+
+**Site:**
+- `GET /viagens/{id}/posicao` -> `{viagem_id, onibus, latitude, longitude, velocidade, atualizada_em}` (404 se nunca houve posição).
+- `GET /viagens/{id}/paradas` -> `[{id, latitude, longitude, obrigatoria, descricao, data}]`
+- `GET /admin/posicoes` -> `[{onibus_id, onibus, viagem_id, latitude, longitude, velocidade, atualizada_em}]` (última posição de cada ônibus).
+- `GET /admin/alertas?status=` -> `[{id, onibus, viagem_id, latitude, longitude, status (aberto|resolvido), data, resolvido_em}]`
+- `PATCH /admin/alertas/{id}/resolver` -> `{id, status}` (409 se já resolvido).
+
+Observação: datas de registro (`data`, `atualizada_em`, `comprada_em`, `resolvido_em`) estão em **UTC**; `partida` das viagens é horário local do servidor. O site deve converter UTC para o fuso local ao exibir.
