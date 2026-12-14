@@ -6,11 +6,14 @@ from sqlalchemy.orm import Session
 from ..core.database import get_db
 from .. import models as m
 from ..core.security import usuario_atual
+from ..core import config
+from ..pagamentos import service as pagamentos
 
 router = APIRouter(tags=["passageiro"])
 EXIGE_FACE = True  # regra: sem cadastro facial, não compra
 
 def ocupados(db: Session, viagem_id: int) -> set[int]:
+    pagamentos.liberar_expiradas(db, viagem_id)  # libera reservas vencidas (modo mercadopago)
     q = db.query(m.Passagem.assento).filter(m.Passagem.viagem_id == viagem_id,
                                             m.Passagem.status != "cancelada")
     return {a for (a,) in q}
@@ -52,13 +55,21 @@ def comprar(d: CompraIn, u: m.Usuario = Depends(usuario_atual), db: Session = De
         raise HTTPException(404, "Viagem indisponível")
     if not 1 <= d.assento <= v.onibus.capacidade:
         raise HTTPException(400, "Assento inválido")
-    p = m.Passagem(viagem_id=v.id, usuario_id=u.id, assento=d.assento)  # pagamento simulado
+    mp = config.PAGAMENTO_MODO == "mercadopago"
+    if mp:
+        if not config.MP_ACCESS_TOKEN:
+            raise HTTPException(503, "Pagamento não configurado")
+        pagamentos.liberar_expiradas(db, v.id)
+    p = m.Passagem(viagem_id=v.id, usuario_id=u.id, assento=d.assento,
+                   status="pendente" if mp else "valida")  # sem pagamento real: válida na hora
     db.add(p)
     try:
         db.commit()
     except IntegrityError:  # outro passageiro comprou o mesmo assento
         db.rollback()
         raise HTTPException(409, "Assento já ocupado")
+    if mp:
+        return pagamentos.iniciar(db, p, v)
     return {"passagem_id": p.id, "valor_pago": v.preco, "status": p.status}
 
 @router.get("/passagens/minhas")
@@ -68,7 +79,10 @@ def minhas(u: m.Usuario = Depends(usuario_atual), db: Session = Depends(get_db))
     for p in ps:
         v = db.get(m.Viagem, p.viagem_id)
         emb = db.query(m.Embarque).filter_by(passagem_id=p.id).first()
+        pg = db.query(m.Pagamento).filter_by(passagem_id=p.id).first() if p.status == "pendente" else None
         out.append({"id": p.id, "origem": v.rota.origem, "destino": v.rota.destino,
+                    "pagamento_url": pg.init_point if pg else None,
+                    "expira_em": pagamentos.expira_em(p) if pg else None,
                     "partida": v.partida, "assento": p.assento, "status": p.status,
                     "embarcou_em": emb.data if emb else None,
                     "historico": v.partida < datetime.now()})

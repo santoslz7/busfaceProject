@@ -119,3 +119,14 @@ class AlertaPanico(Base):
     status = Column(String, default="aberto")  # aberto | resolvido
     data = Column(DateTime, default=datetime.utcnow)
     resolvido_em = Column(DateTime)
+
+class Pagamento(Base):  # nunca é apagado: o id vira a external_reference ("bf-<id>") no Mercado Pago
+    __tablename__ = "pagamentos"
+    id = Column(Integer, primary_key=True)
+    passagem_id = Column(Integer, ForeignKey("passagens.id"))  # nulo se a reserva expirou
+    preference_id = Column(String)
+    init_point = Column(String)
+    payment_id = Column(String, unique=True)
+    status = Column(String, default="pendente")  # pendente | aprovado | expirado
+    valor = Column(Float, nullable=False)
+    criado_em = Column(DateTime, default=datetime.utcnow)
