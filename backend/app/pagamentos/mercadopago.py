@@ -1,4 +1,5 @@
 """Cliente mínimo do Mercado Pago (Checkout Pro - API de Preferências)."""
+from datetime import datetime, timedelta, timezone
 import httpx
 from ..core import config
 
@@ -14,11 +15,17 @@ def _headers() -> dict:
 
 def criar_preferencia(referencia: str, titulo: str, valor: float) -> dict:
     retorno = f"{config.FRONTEND_URL}/pagamento/retorno"
+    agora = datetime.now(timezone.utc)
+    fmt = lambda d: d.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")  # ISO 8601 pedido pelo Mercado Pago
     corpo = {
         "items": [{"id": referencia, "title": titulo, "quantity": 1,
                    "unit_price": float(valor), "currency_id": "BRL"}],
         "external_reference": referencia,
         "back_urls": {"success": retorno, "failure": retorno, "pending": retorno},
+        # o link de pagamento expira junto com a reserva do assento
+        "expires": True,
+        "expiration_date_from": fmt(agora - timedelta(minutes=1)),
+        "expiration_date_to": fmt(agora + timedelta(minutes=config.RESERVA_MIN)),
     }
     try:
         r = httpx.post(f"{API}/checkout/preferences", json=corpo, headers=_headers(), timeout=20)

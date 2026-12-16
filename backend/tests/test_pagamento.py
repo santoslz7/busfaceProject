@@ -55,6 +55,8 @@ def test_compra_e_confirmacao(mp):
     corpo = mp["corpos"][0]
     assert corpo["items"][0]["unit_price"] == 40.0 and corpo["external_reference"].startswith("bf-")
     assert corpo["back_urls"]["success"] == config.FRONTEND_URL + "/pagamento/retorno"
+    assert corpo["expires"] is True and corpo["expiration_date_to"] > corpo["expiration_date_from"]
+    assert corpo["expiration_date_to"].endswith(".000+00:00")
     assert comprar(b, v, 1).status_code == 409                       # assento reservado
     assert ocupado(v, 1)
     minha = c.get("/passagens/minhas", headers=a).json()[0]
