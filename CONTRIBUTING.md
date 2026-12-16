@@ -11,6 +11,6 @@
 ## Responsáveis
 | Pasta | Dev |
 |---|---|
-| `backend/` | A |
+| `backend/` | Leanderson |
 | `face_service/`, `firmware/` | Danilo |
 | `web/` | Neto |
